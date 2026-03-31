@@ -11,6 +11,7 @@ import type { Scene } from '@/lib/types/stage';
 import type { Action, SpeechAction } from '@/lib/types/action';
 import type { TTSProviderId } from '@/lib/audio/types';
 import { splitLongSpeechActions } from '@/lib/audio/tts-utils';
+import { resolveProvider, resolveVoice } from '@/lib/audio/voice-map';
 import { generateMediaForOutlines } from '@/lib/media/media-orchestrator';
 import { createLogger } from '@/lib/logger';
 
@@ -125,20 +126,25 @@ export async function generateAndStoreTTS(
   audioId: string,
   text: string,
   signal?: AbortSignal,
+  language?: string,
 ): Promise<void> {
   const settings = useSettingsStore.getState();
   if (settings.ttsProviderId === 'browser-native-tts') return;
 
-  const ttsProviderConfig = settings.ttsProvidersConfig?.[settings.ttsProviderId];
+  const lang = language || 'zh-CN';
+  const providerId = resolveProvider(lang, settings.ttsProviderId);
+  const voice = resolveVoice(lang, 'teacher', providerId, settings.ttsVoice);
+
+  const ttsProviderConfig = settings.ttsProvidersConfig?.[providerId];
   const response = await fetch('/api/generate/tts', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       text,
       audioId,
-      ttsProviderId: settings.ttsProviderId,
+      ttsProviderId: providerId,
       ttsModelId: ttsProviderConfig?.modelId,
-      ttsVoice: settings.ttsVoice,
+      ttsVoice: voice,
       ttsSpeed: settings.ttsSpeed,
       ttsApiKey: ttsProviderConfig?.apiKey || undefined,
       ttsBaseUrl: ttsProviderConfig?.baseUrl || undefined,
@@ -175,13 +181,19 @@ export async function generateAndStoreTTS(
 async function generateTTSForScene(
   scene: Scene,
   signal?: AbortSignal,
+  language?: string,
 ): Promise<{ success: boolean; failedCount: number; error?: string }> {
-  const providerId = useSettingsStore.getState().ttsProviderId;
+  const settings = useSettingsStore.getState();
+  const lang = language || 'zh-CN';
+  const providerId = resolveProvider(lang, settings.ttsProviderId);
   scene.actions = splitLongSpeechActions(scene.actions || [], providerId);
   const speechActions = scene.actions.filter(
     (a): a is SpeechAction => a.type === 'speech' && !!a.text,
   );
   if (speechActions.length === 0) return { success: true, failedCount: 0 };
+
+  const resolvedProviderId = resolveProvider(lang, settings.ttsProviderId);
+  const resolvedVoice = resolveVoice(lang, 'teacher', resolvedProviderId, settings.ttsVoice);
 
   let failedCount = 0;
   let lastError: string | undefined;
@@ -190,16 +202,12 @@ async function generateTTSForScene(
     const audioId = `tts_${action.id}`;
     action.audioId = audioId;
     try {
-      await generateAndStoreTTS(audioId, action.text, signal);
+      await generateAndStoreTTS(audioId, action.text, signal, language);
     } catch (error) {
       failedCount++;
       lastError = error instanceof Error ? error.message : `TTS failed for action ${action.id}`;
-      log.warn('TTS generation failed:', {
-        providerId,
-        actionId: action.id,
-        textLength: action.text.length,
-        error: lastError,
-      });
+      action.ttsError = lastError;
+      log.warn(`TTS failed [role=teacher, provider=${resolvedProviderId}, voice=${resolvedVoice}]:`, lastError);
     }
   }
 
@@ -364,7 +372,7 @@ export function useSceneGenerator(options: UseSceneGeneratorOptions = {}) {
 
             // TTS generation — failure means the whole scene fails
             if (settings.ttsEnabled && settings.ttsProviderId !== 'browser-native-tts') {
-              const ttsResult = await generateTTSForScene(scene, signal);
+              const ttsResult = await generateTTSForScene(scene, signal, params.stageInfo.language);
               if (!ttsResult.success) {
                 if (abortRef.current || store.getState().generationEpoch !== startEpoch) {
                   pausedByFailureOrAbort = true;
@@ -509,7 +517,7 @@ export function useSceneGenerator(options: UseSceneGeneratorOptions = {}) {
         // Step 3: TTS
         const settings = useSettingsStore.getState();
         if (settings.ttsEnabled && settings.ttsProviderId !== 'browser-native-tts') {
-          const ttsResult = await generateTTSForScene(actionsResult.scene, signal);
+          const ttsResult = await generateTTSForScene(actionsResult.scene, signal, params.stageInfo.language);
           if (!ttsResult.success) {
             store.getState().addFailedOutline(outline);
             return;

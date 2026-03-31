@@ -58,11 +58,11 @@ export const TTS_PROVIDERS: Record<TTSProviderId, TTSProviderConfig> = {
     defaultBaseUrl: 'https://api.openai.com/v1',
     icon: '/logos/openai.svg',
     models: [
+      { id: 'tts-1', name: 'TTS-1 (Standard)' },
+      { id: 'tts-1-hd', name: 'TTS-1 HD (High Definition)' },
       { id: 'gpt-4o-mini-tts', name: 'GPT-4o Mini TTS' },
-      { id: 'tts-1', name: 'TTS-1' },
-      { id: 'tts-1-hd', name: 'TTS-1 HD' },
     ],
-    defaultModelId: 'gpt-4o-mini-tts',
+    defaultModelId: 'tts-1',
     voices: [
       // Recommended voices (best quality)
       {
@@ -159,6 +159,31 @@ export const TTS_PROVIDERS: Record<TTSProviderId, TTSProviderConfig> = {
         gender: 'neutral',
         description: 'voiceVerse',
       },
+      // Kokoro-compatible voices (prefixed)
+      {
+        id: 'af_nova',
+        name: 'Nova (Kokoro)',
+        language: 'en',
+        gender: 'female',
+      },
+      {
+        id: 'am_echo',
+        name: 'Echo (Kokoro)',
+        language: 'en',
+        gender: 'male',
+      },
+      {
+        id: 'af_sky',
+        name: 'Sky (Kokoro)',
+        language: 'en',
+        gender: 'female',
+      },
+      {
+        id: 'am_adam',
+        name: 'Adam (Kokoro)',
+        language: 'en',
+        gender: 'male',
+      },
     ],
     supportedFormats: ['mp3', 'opus', 'aac', 'flac'],
     speedRange: { min: 0.25, max: 4.0, default: 1.0 },
@@ -204,6 +229,18 @@ export const TTS_PROVIDERS: Record<TTSProviderId, TTSProviderConfig> = {
         gender: 'female',
       },
       { id: 'en-US-GuyNeural', name: 'Guy', language: 'en-US', gender: 'male' },
+      {
+        id: 'uz-UZ-MadinaNeural',
+        name: 'Madina (uz-UZ)',
+        language: 'uz-UZ',
+        gender: 'female',
+      },
+      {
+        id: 'uz-UZ-SardorNeural',
+        name: 'Sardor (uz-UZ)',
+        language: 'uz-UZ',
+        gender: 'male',
+      },
     ],
     supportedFormats: ['mp3', 'wav', 'ogg'],
     speedRange: { min: 0.5, max: 2.0, default: 1.0 },
@@ -982,6 +1019,7 @@ export const ASR_PROVIDERS: Record<ASRProviderId, ASRProviderConfig> = {
       'ur', // Urdu
       'vi', // Vietnamese
       'cy', // Welsh
+      'uz', // Uzbek
     ],
     supportedFormats: ['mp3', 'mp4', 'mpeg', 'mpga', 'm4a', 'wav', 'webm'],
   },
@@ -1094,6 +1132,7 @@ export const ASR_PROVIDERS: Record<ASRProviderId, ASRProviderConfig> = {
       // Other
       'af-ZA', // Afrikaans (South Africa)
       'uk-UA', // Ukrainian (Ukraine)
+      'uz-UZ', // Uzbek (Uzbekistan)
     ],
     supportedFormats: ['webm'], // MediaRecorder format
   },
@@ -1118,7 +1157,7 @@ export function getTTSProvider(providerId: TTSProviderId): TTSProviderConfig | u
  * Used when switching providers or testing a non-active provider.
  */
 export const DEFAULT_TTS_VOICES: Record<TTSProviderId, string> = {
-  'openai-tts': 'alloy',
+  'openai-tts': 'af_nova',
   'azure-tts': 'zh-CN-XiaoxiaoNeural',
   'glm-tts': 'tongtong',
   'qwen-tts': 'Cherry',

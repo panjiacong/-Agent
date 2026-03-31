@@ -17,6 +17,7 @@ import {
   testMiniMaxImageConnectivity,
 } from './adapters/minimax-image-adapter';
 import { generateWithGrokImage, testGrokImageConnectivity } from './adapters/grok-image-adapter';
+import { generateWithLocalImage, testLocalImageConnectivity } from './adapters/local-image-adapter';
 
 export const IMAGE_PROVIDERS: Record<ImageProviderId, ImageProviderConfig> = {
   seedream: {
@@ -93,6 +94,16 @@ export const IMAGE_PROVIDERS: Record<ImageProviderId, ImageProviderConfig> = {
     ],
     supportedAspectRatios: ['16:9', '4:3', '1:1', '9:16'],
   },
+  'local-image': {
+    id: 'local-image',
+    name: 'Local (SDXL-Turbo)',
+    requiresApiKey: false,
+    defaultBaseUrl: 'http://localhost:8765',
+    models: [
+      { id: 'sdxl-turbo', name: 'SDXL-Turbo (fast, 1-step)' },
+    ],
+    supportedAspectRatios: ['16:9', '4:3', '1:1', '9:16'],
+  },
 };
 
 export async function testImageConnectivity(
@@ -109,6 +120,8 @@ export async function testImageConnectivity(
       return testMiniMaxImageConnectivity(config);
     case 'grok-image':
       return testGrokImageConnectivity(config);
+    case 'local-image':
+      return testLocalImageConnectivity(config);
     default:
       return {
         success: false,
@@ -132,6 +145,8 @@ export async function generateImage(
       return generateWithMiniMaxImage(config, options);
     case 'grok-image':
       return generateWithGrokImage(config, options);
+    case 'local-image':
+      return generateWithLocalImage(config, options);
     default:
       throw new Error(`Unsupported image provider: ${config.providerId}`);
   }

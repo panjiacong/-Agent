@@ -34,6 +34,7 @@ import type { ImageProviderId } from '@/lib/media/types';
 import type { VideoProviderId } from '@/lib/media/types';
 import type { TTSProviderId } from '@/lib/audio/types';
 import { splitLongSpeechActions } from '@/lib/audio/tts-utils';
+import { resolveProvider, resolveVoice } from '@/lib/audio/voice-map';
 
 const log = createLogger('ClassroomMedia');
 
@@ -205,40 +206,49 @@ export async function generateTTSForClassroom(
   scenes: Scene[],
   classroomId: string,
   baseUrl: string,
+  language?: string,
 ): Promise<void> {
   const audioDir = path.join(CLASSROOMS_DIR, classroomId, 'audio');
   await ensureDir(audioDir);
 
-  // Resolve TTS provider (exclude browser-native-tts)
-  const ttsProviderIds = Object.keys(getServerTTSProviders()).filter(
+  // Verify at least one server TTS provider is configured
+  const allProviderIds = Object.keys(getServerTTSProviders()).filter(
     (id) => id !== 'browser-native-tts',
-  );
-  if (ttsProviderIds.length === 0) {
+  ) as TTSProviderId[];
+  if (allProviderIds.length === 0) {
     log.warn('No server TTS provider configured, skipping TTS generation');
     return;
   }
 
-  const providerId = ttsProviderIds[0] as TTSProviderId;
-  const apiKey = resolveTTSApiKey(providerId);
-  if (!apiKey) {
-    log.warn(`No API key for TTS provider "${providerId}", skipping TTS generation`);
-    return;
-  }
-  const ttsBaseUrl = resolveTTSBaseUrl(providerId) || TTS_PROVIDERS[providerId]?.defaultBaseUrl;
-  const voice = DEFAULT_TTS_VOICES[providerId] || 'default';
-  const format = TTS_PROVIDERS[providerId]?.supportedFormats?.[0] || 'mp3';
+  const lang = language || 'zh-CN';
+  // Use first available provider as the "current" fallback for provider resolution
+  const fallbackProvider = allProviderIds[0];
 
   for (const scene of scenes) {
     if (!scene.actions) continue;
 
-    // Split long speech actions into multiple shorter ones before TTS generation,
-    // mirroring the client-side approach. Each sub-action gets its own audio file.
-    scene.actions = splitLongSpeechActions(scene.actions, providerId);
+    // Determine provider for split-length calculation
+    const splitProviderId = resolveProvider(lang, fallbackProvider, allProviderIds);
+    scene.actions = splitLongSpeechActions(scene.actions, splitProviderId);
 
     for (const action of scene.actions) {
       if (action.type !== 'speech' || !(action as SpeechAction).text) continue;
       const speechAction = action as SpeechAction;
       const audioId = `tts_${action.id}`;
+
+      // Speech actions are always teacher narration
+      const role = 'teacher';
+      const providerId = resolveProvider(lang, fallbackProvider, allProviderIds);
+      const voice = resolveVoice(lang, role, providerId);
+
+      const apiKey = resolveTTSApiKey(providerId);
+      if (!apiKey) {
+        log.warn(`No API key for TTS provider "${providerId}", skipping action ${action.id}`);
+        speechAction.ttsError = `No API key for provider "${providerId}"`;
+        continue;
+      }
+      const ttsBaseUrl = resolveTTSBaseUrl(providerId) || TTS_PROVIDERS[providerId]?.defaultBaseUrl;
+      const format = TTS_PROVIDERS[providerId]?.supportedFormats?.[0] || 'mp3';
 
       try {
         const result = await generateTTS(
@@ -258,9 +268,11 @@ export async function generateTTSForClassroom(
 
         speechAction.audioId = audioId;
         speechAction.audioUrl = mediaServingUrl(baseUrl, classroomId, `audio/${filename}`);
-        log.info(`Generated TTS: ${filename} (${result.audio.length} bytes)`);
+        log.info(`Generated TTS: ${filename} (${result.audio.length} bytes) [${providerId}/${voice}]`);
       } catch (err) {
-        log.warn(`TTS generation failed for action ${action.id}:`, err);
+        const msg = err instanceof Error ? err.message : String(err);
+        log.warn(`TTS failed [role=${role}, provider=${providerId}, voice=${voice}]: ${msg}`);
+        speechAction.ttsError = msg;
       }
     }
   }

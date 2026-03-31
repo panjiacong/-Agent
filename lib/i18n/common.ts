@@ -3,6 +3,7 @@ export const commonZhCN = {
     you: '你',
     confirm: '确定',
     cancel: '取消',
+    save: '保存',
     loading: '加载中...',
   },
   home: {
@@ -37,6 +38,17 @@ export const commonZhCN = {
     exportSuccess: '导出成功',
     exportFailed: '导出失败',
   },
+  auth: {
+    login: '登录',
+    email: '邮箱',
+    password: '密码',
+    signIn: '登录',
+    signOut: '退出登录',
+    invalidCredentials: '邮箱或密码错误',
+    welcomeBack: '欢迎回来',
+    loginDesc: '登录以管理你的课堂',
+    register: '立即注册',
+  },
 } as const;
 
 export const commonEnUS = {
@@ -44,6 +56,7 @@ export const commonEnUS = {
     you: 'You',
     confirm: 'Confirm',
     cancel: 'Cancel',
+    save: 'Save',
     loading: 'Loading...',
   },
   home: {
@@ -77,5 +90,69 @@ export const commonEnUS = {
     exporting: 'Exporting...',
     exportSuccess: 'Export successful',
     exportFailed: 'Export failed',
+  },
+  auth: {
+    login: 'Log In',
+    email: 'Email',
+    password: 'Password',
+    signIn: 'Sign In',
+    signOut: 'Sign Out',
+    invalidCredentials: 'Invalid email or password',
+    welcomeBack: 'Welcome back',
+    loginDesc: 'Sign in to manage your classrooms',
+    register: 'Create Account',
+  },
+} as const;
+
+export const commonUz = {
+  common: {
+    you: 'Siz',
+    confirm: 'Tasdiqlash',
+    cancel: 'Bekor qilish',
+    save: 'Saqlash',
+    loading: 'Yuklanmoqda...',
+  },
+  home: {
+    slogan: 'Koʻp agentli interaktiv sinfxonada generativ taʼlim',
+    greeting: 'Salom, ',
+  },
+  toolbar: {
+    languageHint: 'Kurs ushbu tilda yaratiladi',
+    pdfParser: 'Parser',
+    pdfUpload: 'PDF yuklash',
+    removePdf: 'Faylni oʻchirish',
+    webSearchOn: 'Yoqilgan',
+    webSearchOff: 'Yoqish uchun bosing',
+    webSearchDesc: 'Yaratishdan oldin oxirgi maʼlumotlar uchun internetda qidirish',
+    webSearchProvider: 'Qidiruv tizimi',
+    webSearchNoProvider: "Sozlamalarda qidiruv API kalitini sozlang",
+    selectProvider: 'Provayderni tanlang',
+    configureProvider: 'Modelni sozlash',
+    configureProviderHint: 'Kurslarni yaratish uchun kamida bitta model provayderini sozlang',
+    enterClassroom: 'Sinfxonaga kirish',
+    advancedSettings: 'Qoʻshimcha sozlamalar',
+    ttsTitle: 'Matndan nutqqa',
+    ttsHint: 'AI oʻqituvchisi uchun ovoz tanlang',
+    ttsPreview: 'Oldindan eshitish',
+    ttsPreviewing: 'Oʻynalmoqda...',
+  },
+  export: {
+    pptx: 'PPTX formatida yuklab olish',
+    resourcePack: 'Resurslar paketini yuklab olish',
+    resourcePackDesc: 'PPTX + interaktiv sahifalar',
+    exporting: 'Yuklanmoqda...',
+    exportSuccess: 'Muvaffaqiyatli yuklab olindi',
+    exportFailed: 'Yuklab olish xatosi',
+  },
+  auth: {
+    login: 'Kirish',
+    email: 'Elektron pochta',
+    password: 'Parol',
+    signIn: 'Kirish',
+    signOut: 'Chiqish',
+    invalidCredentials: 'Elektron pochta yoki parol notoʻgʻri',
+    welcomeBack: 'Xush kelibsiz',
+    loginDesc: 'Darslaringizni boshqarish uchun tizimga kiring',
+    register: 'Roʻyxatdan oʻtish',
   },
 } as const;
